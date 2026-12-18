@@ -54,6 +54,8 @@ struct strTrackerPattern
     uint8_t tracksCount = kTrackCount;
 
     uint8_t inactive[kTrackCount];
+    uint8_t trackLength[kTrackCount];
+    int16_t trackPlayheadPosition[kTrackCount];
 
     bool showTrackNames;
     const char* tracksNames[kTrackCount];
@@ -77,6 +79,9 @@ struct strTrackerPattern
             }
             inactive[t] = 0;
             tracksNames[t] = nullptr;
+            trackLength[t] = 1;
+            trackPlayheadPosition[t] = 0;
+
         }
         actualTrack = 0;
         actualStep = 0;
