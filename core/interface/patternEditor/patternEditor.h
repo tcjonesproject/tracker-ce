@@ -121,6 +121,9 @@ class cPatternEditor : public ModuleBase
 
     void showPattern(uint8_t forceShow = 0, uint8_t shiftPressed = 0);
     void showLength(uint8_t forceShow = 0);
+    void showTrackLength(uint8_t forceShow = 0);
+    void changeActualTrackLength(int16_t value);
+
     void showStep();
 
     void refreshPatternParams();
@@ -267,6 +270,7 @@ class cPatternEditor : public ModuleBase
     // parametry
     char cTempo[7];
     char cPattern[5];
+    char cTrackLen[12];
     char cLength[5];
     char cStep[5];
     char cTitlePattern[PATTERN_NAME_LENGTH + 1];
