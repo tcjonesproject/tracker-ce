@@ -2814,10 +2814,6 @@ uint8_t Sequencer::getDestRecordingStep(uint8_t track, bool quantize, bool noteO
     return destPos;
 }
 
-    }
-
-    return destPos;
-}
 
 uint8_t Sequencer::recMicrotiming()
 {
