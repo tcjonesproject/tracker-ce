@@ -5269,8 +5269,7 @@ void cPatternEditor::setActionButtonPage3Funct()
 
     ip->setButtonObj(interfaceButton0, buttonPress, functNamePattern);
     ip->setButtonObj(interfaceButton1, buttonPress, functNameTrack);
-    ip->setButtonObj(interfaceButton2, buttonPress, functChangeTrackLength);
-    ip->setButtonObj(interfaceButton2, buttonRelease, functChangeTrackLength);
+    ip->setButtonObj(interfaceButton2, functChangeTrackLength);
     ip->setButtonObj(interfaceButton7, buttonPress, functNextActionButtonPage);
 }
 
