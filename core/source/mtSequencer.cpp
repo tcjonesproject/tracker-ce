@@ -1909,7 +1909,8 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
 
     int8_t playMode = PLAYMODE_FORWARD;
     // length => lastStepIndex
-    uint8_t trackLength = currentPattern->track[0].length;
+    uint8_t masterLength = currentPattern->track[0].length;
+    uint8_t trackLength = getTrackLength(row);
 
     if (row == kAllTracks - 1) // operacje dla ostatniego
     {
@@ -1938,20 +1939,24 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
         trackLength = player.performance.trackLength[row];
     }
 
-    if (player.performance.patternLength > -1)
+        if (player.performance.patternLength > -1)
     {
+        masterLength = player.performance.patternLength;
         trackLength = player.performance.patternLength;
     }
 
     player.endOfPattern = false;
     switch (playMode)
     {
-        case PLAYMODE_FORWARD:
+              case PLAYMODE_FORWARD:
         {
             int startPos = player.selectionModeLooped ? player.loopSelection.firstStep : 0;
             int lastPos = player.selectionModeLooped
-                            ? std::min(player.loopSelection.lastStep, trackLength)
+                            ? std::min<int>(player.loopSelection.lastStep, trackLength)
                             : trackLength;
+            int masterLastPos = player.selectionModeLooped
+                                  ? std::min<int>(player.loopSelection.lastStep, masterLength)
+                                  : masterLength;
 
             // check if length was changed meantime
             if (player.selectionModeLooped && lastPos < player.loopSelection.firstStep)
@@ -1962,7 +1967,8 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
 
             player.track[row].actual_pos_absolute++;
 
-            if ((player.track[row].actual_pos_absolute > lastPos) || (player.breakPattern))
+            if ((player.track[row].actual_pos_absolute > masterLastPos) || (player.breakPattern))
+
             {
                 player.track[row].actual_pos_absolute = startPos;
                 if (row == kAllTracks - 1)
@@ -2088,11 +2094,13 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
             break;
     }
 
-    if (player.endOfPattern)
+        if (player.endOfPattern)
     {
         bool isNextPatternAvailable = 0; // jeśli 0 to song sie skonczyl
         bool patternSwitched = false;
         player.breakPattern = 0;
+        reset_actual_pos();
+
 
         if (player.sequencialSwitch_isArmed && player.sequencialSwitch_loaded)
         {
@@ -2791,15 +2799,21 @@ AUDIO_CORE_RAM void Sequencer::loadNextPattern(uint8_t patternNumber)
 uint8_t Sequencer::getDestRecordingStep(uint8_t track, bool quantize, bool noteOff)
 {
     int destPos = player.track[track].actual_pos;
+    uint8_t trLen = getTrackLength(track) + 1;
 
     if (quantize && player.track[track].uStep > 24)
     {
-        destPos = (destPos + 1) % (getActualPattern()->track[0].length + 1);
+        destPos = (destPos + 1) % trLen;
     }
 
     if (noteOff && destPos == player.track[track].recNoteOnStepIdx)
     {
-        destPos = (destPos + 1) % (getActualPattern()->track[0].length + 1);
+        destPos = (destPos + 1) % trLen;
+    }
+
+    return destPos;
+}
+
     }
 
     return destPos;
@@ -3362,11 +3376,44 @@ void Sequencer::handleNoteOff(byte channel, // pochodzenie grida np. GRID_OUTSID
 
 void Sequencer::updateTrackLengths(strPattern* pattern)
 {
-    for (int trackIdx = 0; trackIdx < kAllTracks; trackIdx++)
+    uint8_t masterLen = pattern->track[0].length;
+    uint16_t mask = getPolymeterMask(pattern);
+
+    for (int trackIdx = 1; trackIdx < kAllTracks; trackIdx++)
     {
-        pattern->track[trackIdx].length = pattern->track[0].length;
+        if ((mask & (1u << trackIdx)) == 0)
+        {
+            pattern->track[trackIdx].length = masterLen;
+        }
+        else if (pattern->track[trackIdx].length >= masterLen)
+        {
+            pattern->track[trackIdx].length = masterLen;
+            mask &= ~(1u << trackIdx);
+        }
+    }
+    setPolymeterMask(pattern, mask);
+}
+
+void Sequencer::setTrackLength(uint8_t track, uint8_t newLength)
+{
+    if (track >= kAllTracks)
+        return;
+
+    uint8_t masterLen = currentPattern->track[0].length;
+    newLength = clamp<uint8_t>(newLength, 0, masterLen);
+    currentPattern->track[track].length = newLength;
+
+    uint16_t mask = getPolymeterMask(currentPattern);
+    if (track > 0)
+    {
+        if (newLength < masterLen)
+            mask |= (1u << track);
+        else
+            mask &= ~(1u << track);
+        setPolymeterMask(currentPattern, mask);
     }
 }
+
 
 // 1 jesli jest najmniej jedna otwarta nuta recOpen
 uint8_t Sequencer::noMoreRecOpen()
@@ -3414,7 +3461,8 @@ void Sequencer::enterPerformanceMode()
 
     for (uint8_t a = 0; a < kAllTracks; a++)
     {
-        player.performance.trackLength[a] = getActualPattern()->track[0].length;
+        player.performance.trackLength[a] = getTrackLength(a);
+
     }
 
     if (player.onPatternOrSelectionEnd == cbkTurnOffPerformanceMode)
