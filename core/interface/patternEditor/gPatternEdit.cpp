@@ -1579,11 +1579,25 @@ void cPatternEditor::showActionButtonPage2Labels()
     display.synchronizeRefresh();
 }
 
+void cPatternEditor::showTrackLength(uint8_t forceShow)
+{
+    if (fillState)
+        return;
+    if (actualActionButtonsPage != 2)
+        return;
+
+    uint8_t tr = trackerPattern.actualTrack;
+    uint8_t trLen = sequencer.getTrackLength(tr) + 1;
+    snprintf(cTrackLen, sizeof(cTrackLen), "T%d:%d", tr + 1, trLen);
+    display.setControlText2(label[2], cTrackLen);
+    display.refreshControl(label[2]);
+}
+
 void cPatternEditor::showActionButtonPage3Labels()
 {
     display.setControlText(label[0], "Pattern");
     display.setControlText(label[1], "Track");
-    display.setControlText(label[2], "");
+    display.setControlText(label[2], "Track len");
     display.setControlText(label[3], "");
     display.setControlText(label[4], "");
     display.setControlText(label[5], "");
@@ -1592,26 +1606,21 @@ void cPatternEditor::showActionButtonPage3Labels()
 
     display.setControlText2(label[0], "Name");
     display.setControlText2(label[1], "Name");
-    display.setControlText2(label[2], "");
+    showTrackLength(1);
     display.setControlText2(label[3], "");
     display.setControlText2(label[4], "");
     display.setControlText2(label[5], "");
     display.setControlText2(label[6], "");
     display.setControlText2(label[7], "");
 
-    if (editMode)
-    {
-    }
-    else
-    {
-    }
-
     display.setControlColors(label[0], display.getTheme().activeButtonLabelsColors);
     display.setControlColors(label[1], display.getTheme().activeButtonLabelsColors);
+    display.setControlColors(label[2], display.getTheme().activeLabelsColors);
     display.setControlColors(label[7], display.getTheme().moreButtonColors);
 
     display.setControlData(label[0], &labelDataGreen);
     display.setControlData(label[1], &labelDataGreen);
+    display.setControlData(label[2], &labelDataGreen);
     display.setControlData(label[7], &labelDataMore);
 
     for (uint8_t i = 0; i < 8; i++)
@@ -1621,7 +1630,7 @@ void cPatternEditor::showActionButtonPage3Labels()
           label[i],
           controlStyleCenterX | controlStyleCenterY | controlStyleFont3 | controlStyleShow |
             (i == 7 ? controlStyleSpecialFx2
-                    : (i < 2 ? (display.getTheme().patternEditorBottomButtonsLines
+                    : (i < 3 ? (display.getTheme().patternEditorBottomButtonsLines
                                   ? controlStyleSpecialFx
                                   : 0)
                              : 0)));
