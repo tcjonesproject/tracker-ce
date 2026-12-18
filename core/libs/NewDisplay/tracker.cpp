@@ -598,6 +598,26 @@ void cTracker::playHead()
             API_END();
         }
     }
+        // Marqueur de lecture individuel pour les pistes polymétriques
+    API_COLOR(colors[13]);
+    API_LINE_WIDTH(16);
+    API_BEGIN(RECTS);
+    for (uint8_t i = 0; i < columnsCount; i++)
+    {
+        uint8_t tr = tracks->firstVisibleTrack + i;
+        int16_t trPos = tracks->trackPlayheadPosition[tr];
+        if (trPos > tracks->actualStep - 8 && trPos < tracks->actualStep + 8)
+        {
+            uint8_t row = trPos - (tracks->actualStep - 8);
+            uint16_t ty1 = posY + stepHight * (row - 1) + 2;
+            uint16_t ty2 = posY + stepHight * row - 2;
+            uint16_t tx1 = rightOffset + i * tracksWidth + 1;
+            API_VERTEX2F(tx1, ty1);
+            API_VERTEX2F(tx1 + 3, ty2);
+        }
+    }
+    API_END();
+
 }
 
 void cTracker::calculateSelection()
@@ -1054,12 +1074,20 @@ void cTracker::notes()
 
     for (uint16_t i = 0; i < columnsCount; i++)
     {
-        for (uint16_t j = 0; j < rowCount; j++)
+    for (uint16_t j = 0; j < rowCount; j++)
         {
             int16_t param_x = offset_x + i * tracksWidth;
             int16_t param_y = offset_y + j * stepHight;
+            uint8_t track = tracks->firstVisibleTrack + i;
 
-            char* text = tracks->track[tracks->firstVisibleTrack + i].row[j].note;
+            int16_t stepIdx = tracks->actualStep - 7 + j;
+            if (stepIdx < 0)
+                stepIdx = tracks->patternLength + ((stepIdx + 1) % tracks->patternLength) - 1;
+            else if (stepIdx >= tracks->patternLength)
+                stepIdx = stepIdx % tracks->patternLength;
+            bool isStepDimmed = (stepIdx >= tracks->trackLength[track]);
+
+            char* text = tracks->track[track].row[j].note;
 
             if (selectActive && mark >= 0 && param_x > select1_x && param_x < select2_x &&
                 param_y > select1_y && param_y < select2_y)
@@ -1068,7 +1096,7 @@ void cTracker::notes()
                 actualColor = colors[14];
             else
             {
-                if (tracks->inactive[tracks->firstVisibleTrack + i])
+                if (tracks->inactive[track] || isStepDimmed)
                     actualColor = colors[12];
                 else if (*text == '-')
                     actualColor = colors[6];
@@ -1078,6 +1106,7 @@ void cTracker::notes()
 
             String2Bitmaps(param_x, param_y, &fonts[text_font], text, param_length[0]);
         }
+
     }
     API_END();
     API_RESTORE_CONTEXT();
@@ -1115,6 +1144,13 @@ void cTracker::instruments()
         {
             int16_t param_x = offset_x + i * tracksWidth;
             int16_t param_y = offset_y + j * stepHight;
+            int16_t stepIdx = tracks->actualStep - 7 + j;
+            if (stepIdx < 0)
+                stepIdx = tracks->patternLength + ((stepIdx + 1) % tracks->patternLength) - 1;
+            else if (stepIdx >= tracks->patternLength)
+                stepIdx = stepIdx % tracks->patternLength;
+            bool isStepDimmed = (stepIdx >= tracks->trackLength[track]);
+
             // uint8_t midi_channel  =  tracks->track[track].row[j].instr[3];
             char* text = tracks->track[track].row[j].instr;
             if (selectActive && mark >= 0 && param_x > select1_x && param_x < select2_x &&
@@ -1124,8 +1160,9 @@ void cTracker::instruments()
                 actualColor = colors[14];
             else
             {
-                if (tracks->inactive[track])
-                    actualColor = colors[12];
+            if (tracks->inactive[track] || isStepDimmed)
+
+                  actualColor = colors[12];
                 else if (*text == '-')
                     actualColor = colors[7];
                 else
@@ -1182,6 +1219,13 @@ void cTracker::fxes1()
 
             int16_t param_x = offset_x + i * tracksWidth;
             int16_t param_y = offset_y + j * stepHight;
+            int16_t stepIdx = tracks->actualStep - 7 + j;
+            if (stepIdx < 0)
+                stepIdx = tracks->patternLength + ((stepIdx + 1) % tracks->patternLength) - 1;
+            else if (stepIdx >= tracks->patternLength)
+                stepIdx = stepIdx % tracks->patternLength;
+            bool isStepDimmed = (stepIdx >= tracks->trackLength[tracks->firstVisibleTrack + i]);
+
             char* text = &tracks->track[tracks->firstVisibleTrack + i].row[j].fx[0][0];
 
             if (selectActive && mark >= 0 && param_x > select1_x && param_x < select2_x &&
@@ -1191,7 +1235,8 @@ void cTracker::fxes1()
                 actualColor = colors[14];
             else
             {
-                if (tracks->inactive[tracks->firstVisibleTrack + i])
+            if (tracks->inactive[tracks->firstVisibleTrack + i] || isStepDimmed)
+
                     actualColor = colors[12];
                 else if (*text == '-')
                     actualColor = colors[8];
@@ -1236,6 +1281,13 @@ void cTracker::fxes2()
 
             int16_t param_x = offset_x + i * tracksWidth;
             int16_t param_y = offset_y + j * stepHight;
+            int16_t stepIdx = tracks->actualStep - 7 + j;
+            if (stepIdx < 0)
+                stepIdx = tracks->patternLength + ((stepIdx + 1) % tracks->patternLength) - 1;
+            else if (stepIdx >= tracks->patternLength)
+                stepIdx = stepIdx % tracks->patternLength;
+            bool isStepDimmed = (stepIdx >= tracks->trackLength[tracks->firstVisibleTrack + i]);
+
             char* text = &tracks->track[tracks->firstVisibleTrack + i].row[j].fx[1][0];
 
             if (selectActive && mark >= 0 && param_x > select1_x && param_x < select2_x &&
@@ -1245,7 +1297,8 @@ void cTracker::fxes2()
                 actualColor = colors[14];
             else
             {
-                if (tracks->inactive[tracks->firstVisibleTrack + i])
+            if (tracks->inactive[tracks->firstVisibleTrack + i] || isStepDimmed)
+
                     actualColor = colors[12];
                 else if (*text == '-')
                     actualColor = colors[9];
