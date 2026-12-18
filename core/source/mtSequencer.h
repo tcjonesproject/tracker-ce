@@ -932,6 +932,33 @@ class Sequencer
 
     uint8_t getActualPos() { return player.track[0].actual_pos; }
     uint8_t getPatternLength() { return getActualPattern()->track[0].length + 1; }
+    uint8_t getActualTrackPos(uint8_t track) const { return player.track[track].actual_pos; }
+
+    uint16_t getPolymeterMask(const strPattern* patt) const
+    {
+        return static_cast<uint16_t>(patt->rezerwa1) | (static_cast<uint16_t>(patt->rezerwa2) << 8);
+    }
+    void setPolymeterMask(strPattern* patt, uint16_t mask) const
+    {
+        patt->rezerwa1 = static_cast<uint8_t>(mask & 0xFF);
+        patt->rezerwa2 = static_cast<uint8_t>((mask >> 8) & 0xFF);
+    }
+    bool isTrackPolymetric(const strPattern* patt, uint8_t track) const
+    {
+        return (getPolymeterMask(patt) & (1u << track)) != 0;
+    }
+    uint8_t getTrackLength(const strPattern* patt, uint8_t track) const
+    {
+        if (track == 0 || !isTrackPolymetric(patt, track))
+            return patt->track[0].length;
+        return std::min<uint8_t>(patt->track[track].length, patt->track[0].length);
+    }
+    uint8_t getTrackLength(uint8_t track) const
+    {
+        return getTrackLength(currentPattern, track);
+    }
+    void setTrackLength(uint8_t track, uint8_t newLength);
+
 
     void alignToGlobalPos(uint8_t);
 
