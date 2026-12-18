@@ -551,12 +551,10 @@ bool Sequencer::duplicatePattern()
     if (oldPatternMaxStep > (Sequencer::MAXSTEP / 2))
         return false;
 
-    int newPatternLength = ((oldPatternMaxStep + 1) * 2) - 1;
-
     for (int trackIdx = 0; trackIdx < kAllTracks; trackIdx++)
     {
-        int trackLen = oldPatternMaxStep + 1;
-        currentPattern->track[trackIdx].length = newPatternLength;
+        int trackLen = getTrackLength(trackIdx) + 1;
+        currentPattern->track[trackIdx].length = (trackLen * 2) - 1;
 
         for (int stepIdx = 0; stepIdx < trackLen; stepIdx++)
         {
@@ -567,7 +565,6 @@ bool Sequencer::duplicatePattern()
 
     return true;
 }
-
 // podwajanie dlugosci patternu z wstawieniem pustch stepów co 1 step
 bool Sequencer::expandPattern()
 {
@@ -577,26 +574,26 @@ bool Sequencer::expandPattern()
     if (patternLength > (Sequencer::MAXSTEP / 2))
         return false;
 
-    patternLength = ((patternLength + 1) * 2) - 1;
-
     for (int trackIdx = 0; trackIdx < kAllTracks; trackIdx++)
     {
-        currentPattern->track[trackIdx].length = patternLength;
+        int trLen = ((getTrackLength(trackIdx) + 1) * 2) - 1;
+        currentPattern->track[trackIdx].length = trLen;
 
-        for (int stepIdx = 0; stepIdx < patternLength; stepIdx += 2)
+        for (int stepIdx = 0; stepIdx < trLen; stepIdx += 2)
         {
-            int srcStepIdx = (patternLength - stepIdx - 1) / 2;
-            int destStepIdx = patternLength - stepIdx - 1;
+            int srcStepIdx = (trLen - stepIdx - 1) / 2;
+            int destStepIdx = trLen - stepIdx - 1;
 
             currentPattern->track[trackIdx].step[destStepIdx] =
               currentPattern->track[trackIdx].step[srcStepIdx];
 
-            clearStep(&currentPattern->track[trackIdx].step[patternLength - stepIdx]);
+            clearStep(&currentPattern->track[trackIdx].step[trLen - stepIdx]);
         }
     }
 
     return true;
 }
+
 
 // dwukrotne zmniejszenie patternu poprzez skasowaniem co drugiego stepa
 bool Sequencer::shrinkPattern()
@@ -2094,7 +2091,7 @@ char Sequencer::getRollTypeChar(uint8_t val)
 }
 AUDIO_CORE_RAM uint8_t Sequencer::calcStepLength(uint8_t track, uint8_t step)
 {
-    uint8_t trackLen = getActualPattern()->track[0].length;
+    uint8_t trackLen = getTrackLength(track);
 
     uint8_t b = 1;
     for (uint8_t a = step + 1; a <= trackLen; a++, b++)
