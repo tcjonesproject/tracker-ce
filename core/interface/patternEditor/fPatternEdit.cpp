@@ -2080,10 +2080,9 @@ void functEncoder(int16_t value)
         {
             case 0: PTE->changeActualPattern(value); break;
             case 1: PTE->changeActualPatternLength(value); break;
-            case 2: PTE->changeActualPatternEditStep(value); break;
+            case 2: if (PTE->actualActionButtonsPage == 2) PTE->changeActualTrackLength(value); else PTE->changeActualPatternEditStep(value); break;
             case 5:
             case 6: functUndoRedoOnLeftRight(value); break;
-            case 8: PTE->changeActualTrackLength(value); break;
         }
 
         PTE->lightUpPadBoard();
@@ -2317,8 +2316,7 @@ static void functUp()
             // case 0: PTE->changeActualTempo(1); 			 return 1;
             case 0: PTE->changeActualPattern(1); return;
             case 1: PTE->changeActualPatternLength(1); return;
-            case 2: PTE->changeActualPatternEditStep(1); return;
-            case 8: PTE->changeActualTrackLength(1); return;
+            case 2: if (PTE->actualActionButtonsPage == 2) PTE->changeActualTrackLength(1); else PTE->changeActualPatternEditStep(1); return;
             default: break;
         }
         return;
@@ -2351,8 +2349,7 @@ static void functDown()
             // case 0: PTE->changeActualTempo(-1); 			return 1;
             case 0: PTE->changeActualPattern(-1); return;
             case 1: PTE->changeActualPatternLength(-1); return;
-            case 2: PTE->changeActualPatternEditStep(-1); return;
-            case 8: PTE->changeActualTrackLength(-1); return;
+            case 2: if (PTE->actualActionButtonsPage == 2) PTE->changeActualTrackLength(-1); else PTE->changeActualPatternEditStep(-1); return;
             default: break;
         }
 
@@ -3467,14 +3464,14 @@ static void functChangeTrackLength(uint8_t state)
 {
     if (state == buttonPress)
     {
-        PTE->selectedPlace = 8;
+        PTE->selectedPlace = 2;
         PTE->unfocusPattern();
         PTE->activateLabelsBorder();
         display.synchronizeRefresh();
     }
     else if (state == buttonRelease)
     {
-        if (PTE->selectedPlace == 8)
+        if (PTE->selectedPlace == 2)
         {
             PTE->focusOnPattern();
         }
