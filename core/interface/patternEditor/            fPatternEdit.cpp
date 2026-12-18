@@ -49,6 +49,7 @@ static void functPastePattern();
 
 static void functNamePattern();
 static void functNameTrack();
+static void functChangeTrackLength(uint8_t state);
 
 static void functClockWarningPopupButtons(uint8_t button, uint8_t state);
 
@@ -931,7 +932,13 @@ void cPatternEditor::readPatternState()
 
     trackerPattern.patternLength = seq->track[0].length + 1;
     trackerPattern.playheadPosition = sequencer.getActualPos();
+    for (uint8_t t = 0; t < strTrackerPattern::kTrackCount; t++)
+    {
+        trackerPattern.trackLength[t] = sequencer.getTrackLength(t) + 1;
+        trackerPattern.trackPlayheadPosition[t] = sequencer.getActualTrackPos(t);
+    }
 }
+
 
 uint8_t cPatternEditor::getStepFx()
 {
@@ -1334,8 +1341,7 @@ void cPatternEditor::changeActualPatternLength(int16_t value)
     else
         pattern->track[0].length += value;
 
-    for (uint8_t i = 1; i < 8; i++)
-        pattern->track[i].length = pattern->track[0].length;
+       sequencer.updateTrackLengths(pattern);
 
     trackerPattern.patternLength = pattern->track[0].length + 1;
 
@@ -1375,8 +1381,7 @@ void cPatternEditor::changeActualPatternLengthByDefinedValues(int16_t dir)
         }
     }
 
-    for (uint8_t i = 1; i < 8; i++)
-        pattern->track[i].length = pattern->track[0].length;
+       sequencer.updateTrackLengths(pattern);
 
     trackerPattern.patternLength = pattern->track[0].length + 1;
 
@@ -1396,8 +1401,8 @@ void cPatternEditor::setActualPatternLength(int16_t value)
 
     pattern->track[0].length = clamp<int>(value, 0, Sequencer::MAXSTEP);
 
-    for (uint8_t i = 1; i < 8; i++)
-        pattern->track[i].length = pattern->track[0].length;
+       sequencer.updateTrackLengths(pattern);
+
 
     trackerPattern.patternLength = pattern->track[0].length + 1;
 
@@ -1408,6 +1413,19 @@ void cPatternEditor::setActualPatternLength(int16_t value)
 
     refreshPattern();
 
+    newFileManager.setActualPatternStructChanged();
+}
+void cPatternEditor::changeActualTrackLength(int16_t value)
+{
+    uint8_t tr = trackerPattern.actualTrack;
+    int16_t curLen = sequencer.getTrackLength(tr);
+    int16_t maxLen = sequencer.getPatternToUI()->track[0].length;
+    int16_t newLen = clamp<int16_t>(curLen + value, 0, maxLen);
+
+    sequencer.setTrackLength(tr, static_cast<uint8_t>(newLen));
+    readPatternState();
+    showTrackLength(1);
+    refreshPattern();
     newFileManager.setActualPatternStructChanged();
 }
 
@@ -2065,6 +2083,7 @@ void functEncoder(int16_t value)
             case 2: PTE->changeActualPatternEditStep(value); break;
             case 5:
             case 6: functUndoRedoOnLeftRight(value); break;
+            case 8: PTE->changeActualTrackLength(value); break;
         }
 
         PTE->lightUpPadBoard();
@@ -2291,7 +2310,7 @@ static void functUp()
         return;
     }
 
-    if (PTE->selectedPlace >= 0 && PTE->selectedPlace < 8)
+    if (PTE->selectedPlace >= 0 && PTE->selectedPlace < 9)
     {
         switch (PTE->selectedPlace)
         {
@@ -2299,6 +2318,7 @@ static void functUp()
             case 0: PTE->changeActualPattern(1); return;
             case 1: PTE->changeActualPatternLength(1); return;
             case 2: PTE->changeActualPatternEditStep(1); return;
+            case 8: PTE->changeActualTrackLength(1); return;
             default: break;
         }
         return;
@@ -2324,7 +2344,7 @@ static void functDown()
         return;
     }
 
-    if (PTE->selectedPlace >= 0 && PTE->selectedPlace < 8)
+    if (PTE->selectedPlace >= 0 && PTE->selectedPlace < 9)
     {
         switch (PTE->selectedPlace)
         {
@@ -2332,6 +2352,7 @@ static void functDown()
             case 0: PTE->changeActualPattern(-1); return;
             case 1: PTE->changeActualPatternLength(-1); return;
             case 2: PTE->changeActualPatternEditStep(-1); return;
+            case 8: PTE->changeActualTrackLength(-1); return;
             default: break;
         }
 
@@ -3437,6 +3458,23 @@ static void functChangePatternEditStep(uint8_t state)
     else if (state == buttonRelease)
     {
         if (PTE->selectedPlace == 2)
+        {
+            PTE->focusOnPattern();
+        }
+    }
+}
+static void functChangeTrackLength(uint8_t state)
+{
+    if (state == buttonPress)
+    {
+        PTE->selectedPlace = 8;
+        PTE->unfocusPattern();
+        PTE->activateLabelsBorder();
+        display.synchronizeRefresh();
+    }
+    else if (state == buttonRelease)
+    {
+        if (PTE->selectedPlace == 8)
         {
             PTE->focusOnPattern();
         }
@@ -5234,7 +5272,7 @@ void cPatternEditor::setActionButtonPage3Funct()
 
     ip->setButtonObj(interfaceButton0, buttonPress, functNamePattern);
     ip->setButtonObj(interfaceButton1, buttonPress, functNameTrack);
-
+    ip->setButtonObj(interfaceButton2, buttonPress | buttonRelease, functChangeTrackLength);
     ip->setButtonObj(interfaceButton7, buttonPress, functNextActionButtonPage);
 }
 
