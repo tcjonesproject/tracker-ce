@@ -949,10 +949,12 @@ class Sequencer
     }
     uint8_t getTrackLength(const strPattern* patt, uint8_t track) const
     {
-        if (track == 0 || !isTrackPolymetric(patt, track))
+        if (!isTrackPolymetric(patt, track))
             return patt->track[0].length;
-        return std::min<uint8_t>(patt->track[track].length, patt->track[0].length);
+        uint8_t len = (track == 0) ? patt->rezerwa3 : patt->track[track].length;
+        return std::min<uint8_t>(len, patt->track[0].length);
     }
+
     uint8_t getTrackLength(uint8_t track) const
     {
         return getTrackLength(currentPattern, track);
