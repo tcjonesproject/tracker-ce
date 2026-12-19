@@ -3375,15 +3375,16 @@ void Sequencer::updateTrackLengths(strPattern* pattern)
     uint8_t masterLen = pattern->track[0].length;
     uint16_t mask = getPolymeterMask(pattern);
 
-    for (int trackIdx = 1; trackIdx < kAllTracks; trackIdx++)
+    for (int trackIdx = 0; trackIdx < kAllTracks; trackIdx++)
     {
+        uint8_t& lenRef = (trackIdx == 0) ? pattern->rezerwa3 : pattern->track[trackIdx].length;
         if ((mask & (1u << trackIdx)) == 0)
         {
-            pattern->track[trackIdx].length = masterLen;
+            lenRef = masterLen;
         }
-        else if (pattern->track[trackIdx].length >= masterLen)
+        else if (lenRef >= masterLen)
         {
-            pattern->track[trackIdx].length = masterLen;
+            lenRef = masterLen;
             mask &= ~(1u << trackIdx);
         }
     }
@@ -3397,19 +3398,20 @@ void Sequencer::setTrackLength(uint8_t track, uint8_t newLength)
 
     uint8_t masterLen = currentPattern->track[0].length;
     newLength = clamp<uint8_t>(newLength, 0, masterLen);
-    currentPattern->track[track].length = newLength;
 
     uint16_t mask = getPolymeterMask(currentPattern);
-    if (track > 0)
-    {
-        if (newLength < masterLen)
-            mask |= (1u << track);
-        else
-            mask &= ~(1u << track);
-        setPolymeterMask(currentPattern, mask);
-    }
-}
+    if (newLength < masterLen)
+        mask |= (1u << track);
+    else
+        mask &= ~(1u << track);
 
+    if (track == 0)
+        currentPattern->rezerwa3 = newLength;
+    else
+        currentPattern->track[track].length = newLength;
+
+    setPolymeterMask(currentPattern, mask);
+}
 
 // 1 jesli jest najmniej jedna otwarta nuta recOpen
 uint8_t Sequencer::noMoreRecOpen()
@@ -3703,7 +3705,8 @@ void Sequencer::switchPerformanceTrackNow(uint8_t trackToSwitch)
     Sequencer::strPattern* patternFrom = &fileManagerPerformancePatternBuffer;
 
     patternTo->track[trackToSwitch] = patternFrom->track[trackToSwitch];
-    uint8_t track_len = patternFrom->track[trackToSwitch].length;
+    uint8_t track_len = getTrackLength(patternFrom, trackToSwitch);
+
 
     setPerformanceTrackLength(trackToSwitch, track_len);
     player.track[trackToSwitch].performanceSourcePattern = -1;
