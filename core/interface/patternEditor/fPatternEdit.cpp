@@ -2454,7 +2454,8 @@ void cPatternEditor::previousTrack()
     }
 
     PTE->showFxInfo();
-
+    PTE->showTrackLength(1);
+    
     PTE->lightUpPadBoard();
     display.refreshControl(PTE->patternControl);
 }
