@@ -314,15 +314,16 @@ void Sequencer::fillLinearMicromove(int16_t fillStep,
     if (!isSelectionCorrect(sel))
         return;
 
-    for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
+        for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
     {
-        for (uint8_t s = sel->firstStep, offset = 0; s <= sel->lastStep; s++, offset++)
+        uint8_t maxTrackStep = (sel->lastStep < getTrackLength(t)) ? sel->lastStep : getTrackLength(t);
+        for (uint8_t s = sel->firstStep, offset = 0; s <= maxTrackStep; s++, offset++)
         {
             strPattern::strTrack::strStep* step = &currentPattern->track[t].step[s];
             if (isStepToFillProp(step, offset, step->micromove >= 0, fillStep, density))
             {
                 float tempFloat = fromVal;
-                                if (sel->firstStep != maxTrackStep)
+                if (sel->firstStep != maxTrackStep)
                 {
                     tempFloat = mapClamped<float>(((float)(offset + sel->firstStep)),
                                                   sel->firstStep,
