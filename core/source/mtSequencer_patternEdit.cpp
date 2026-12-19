@@ -551,17 +551,24 @@ bool Sequencer::duplicatePattern()
     if (oldPatternMaxStep > (Sequencer::MAXSTEP / 2))
         return false;
 
+    int newPatternMaxStep = ((oldPatternMaxStep + 1) * 2) - 1;
+
     for (int trackIdx = 0; trackIdx < kAllTracks; trackIdx++)
     {
-        int trackLen = getTrackLength(trackIdx) + 1;
-        currentPattern->track[trackIdx].length = (trackLen * 2) - 1;
+        if (isTrackPolymetric(currentPattern, trackIdx))
+            continue;
+
+        int trackLen = oldPatternMaxStep + 1;
 
         for (int stepIdx = 0; stepIdx < trackLen; stepIdx++)
         {
             currentPattern->track[trackIdx].step[stepIdx + trackLen] =
-              currentPattern->track[trackIdx].step[stepIdx];
+                currentPattern->track[trackIdx].step[stepIdx];
         }
     }
+
+    currentPattern->track[0].length = newPatternMaxStep;
+    updateTrackLengths(currentPattern);
 
     return true;
 }
@@ -574,10 +581,12 @@ bool Sequencer::expandPattern()
     if (patternLength > (Sequencer::MAXSTEP / 2))
         return false;
 
+    int trLen = ((patternLength + 1) * 2) - 1;
+
     for (int trackIdx = 0; trackIdx < kAllTracks; trackIdx++)
     {
-        int trLen = ((getTrackLength(trackIdx) + 1) * 2) - 1;
-        currentPattern->track[trackIdx].length = trLen;
+        if (isTrackPolymetric(currentPattern, trackIdx))
+            continue;
 
         for (int stepIdx = 0; stepIdx < trLen; stepIdx += 2)
         {
@@ -585,15 +594,17 @@ bool Sequencer::expandPattern()
             int destStepIdx = trLen - stepIdx - 1;
 
             currentPattern->track[trackIdx].step[destStepIdx] =
-              currentPattern->track[trackIdx].step[srcStepIdx];
+                currentPattern->track[trackIdx].step[srcStepIdx];
 
             clearStep(&currentPattern->track[trackIdx].step[trLen - stepIdx]);
         }
     }
 
+    currentPattern->track[0].length = trLen;
+    updateTrackLengths(currentPattern);
+
     return true;
 }
-
 
 // dwukrotne zmniejszenie patternu poprzez skasowaniem co drugiego stepa
 bool Sequencer::shrinkPattern()
