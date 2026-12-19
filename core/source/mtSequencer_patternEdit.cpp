@@ -38,9 +38,10 @@ void Sequencer::fillRandomNotes(int16_t fillStep,
     strPattern::strTrack::strStep* step;
     uint8_t root = mtProject.values.padBoardRootNote;
 
-    for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
+        for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
     {
-        for (uint8_t s = sel->firstStep, offset = 0; s <= sel->lastStep; s++, offset++)
+        uint8_t maxTrackStep = (sel->lastStep < getTrackLength(t)) ? sel->lastStep : getTrackLength(t);
+        for (uint8_t s = sel->firstStep, offset = 0; s <= maxTrackStep; s++, offset++)
         {
             step = &currentPattern->track[t].step[s];
             if (isStepToFillNote(step, offset, fillStep, density))
@@ -73,15 +74,16 @@ void Sequencer::fillLinearNotes(int16_t fillStep,
     //	uint8_t scale = mtProject.values.padBoardScale;
     uint8_t root = mtProject.values.padBoardRootNote;
 
-    for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
+        for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
     {
-        for (uint8_t s = sel->firstStep, offset = 0; s <= sel->lastStep; s++, offset++)
+        uint8_t maxTrackStep = (sel->lastStep < getTrackLength(t)) ? sel->lastStep : getTrackLength(t);
+        for (uint8_t s = sel->firstStep, offset = 0; s <= maxTrackStep; s++, offset++)
         {
             step = &currentPattern->track[t].step[s];
             if (isStepToFillNote(step, offset, fillStep, density))
             {
                 int newNote = round(mapClamped<float>(
-                  (float)offset + sel->firstStep, sel->firstStep, sel->lastStep, from, to));
+                    (float)offset + sel->firstStep, sel->firstStep, maxTrackStep, from, to));
 
                 for (uint8_t a = 0; a < 12; a++)
                 {
@@ -112,15 +114,16 @@ void Sequencer::fillLinearInstruments(int16_t fillStep, int16_t from, int16_t to
         return;
     strPattern::strTrack::strStep* step;
 
-    for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
+        for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
     {
-        for (uint8_t s = sel->firstStep, offset = 0; s <= sel->lastStep; s++, offset++)
+        uint8_t maxTrackStep = (sel->lastStep < getTrackLength(t)) ? sel->lastStep : getTrackLength(t);
+        for (uint8_t s = sel->firstStep, offset = 0; s <= maxTrackStep; s++, offset++)
         {
             step = &currentPattern->track[t].step[s];
             if (isStepToFillNote(step, offset, fillStep, density))
             {
                 int newInstrument =
-                  mapClamped<int>(offset + sel->firstStep, sel->firstStep, sel->lastStep, from, to);
+                    mapClamped<int>(offset + sel->firstStep, sel->firstStep, maxTrackStep, from, to);
 
                 step->instrument =
                   changeInstrumentInSpecificOrder(newInstrument, 0, !isSampleTrack(t));
@@ -154,9 +157,10 @@ void Sequencer::fillLinearFx(int16_t fxIndex,
 
     strPattern::strTrack::strStep* step;
 
-    for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
+        for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
     {
-        for (uint8_t s = sel->firstStep, offset = 0; s <= sel->lastStep; s++, offset++)
+        uint8_t maxTrackStep = (sel->lastStep < getTrackLength(t)) ? sel->lastStep : getTrackLength(t);
+        for (uint8_t s = sel->firstStep, offset = 0; s <= maxTrackStep; s++, offset++)
         {
             step = &currentPattern->track[t].step[s];
 
@@ -165,11 +169,11 @@ void Sequencer::fillLinearFx(int16_t fxIndex,
                 step->fx[fxIndex].type = (fxType >= 0) ? fxType : generateRandomFx();
 
                 float tempFloat = fromVal;
-                if (sel->firstStep != sel->lastStep)
+                if (sel->firstStep != maxTrackStep)
                 {
-                    tempFloat = mapClamped<float>((float)(offset + sel->firstStep),
+                    tempFloat = mapClamped<float>(((float)(offset + sel->firstStep)),
                                                   sel->firstStep,
-                                                  sel->lastStep,
+                                                  maxTrackStep,
                                                   fromVal,
                                                   toVal);
                 }
@@ -214,10 +218,12 @@ void Sequencer::fillRandomFx(int16_t fxIndex,
 
     strPattern::strTrack::strStep* step;
 
-    for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
+        for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
     {
-        for (uint8_t s = sel->firstStep, offset = 0; s <= sel->lastStep; s++, offset++)
+        uint8_t maxTrackStep = (sel->lastStep < getTrackLength(t)) ? sel->lastStep : getTrackLength(t);
+        for (uint8_t s = sel->firstStep, offset = 0; s <= maxTrackStep; s++, offset++)
         {
+            
             step = &currentPattern->track[t].step[s];
 
             if (isStepToFillFx(step, offset, fxIndex, fillStep, density))
@@ -235,7 +241,9 @@ void Sequencer::fillRandomFx(int16_t fxIndex,
 
 bool Sequencer::isEuclideanStep(uint8_t offset, int16_t density)
 {
-    int length = selection.lastStep - selection.firstStep + 1;
+    uint8_t tr = selection.firstTrack;
+    uint8_t maxStep = (selection.lastStep < getTrackLength(tr)) ? selection.lastStep : getTrackLength(tr);
+    int length = maxStep - selection.firstStep + 1;
     float euclStepSize = (float)length / density;
     float nearestStep = round(offset / euclStepSize) * euclStepSize;
     float diff = nearestStep - (float)offset;
@@ -314,11 +322,11 @@ void Sequencer::fillLinearMicromove(int16_t fillStep,
             if (isStepToFillProp(step, offset, step->micromove >= 0, fillStep, density))
             {
                 float tempFloat = fromVal;
-                if (sel->firstStep != sel->lastStep)
+                                if (sel->firstStep != maxTrackStep)
                 {
-                    tempFloat = mapClamped<float>((float)(offset + sel->firstStep),
+                    tempFloat = mapClamped<float>(((float)(offset + sel->firstStep)),
                                                   sel->firstStep,
-                                                  sel->lastStep,
+                                                  maxTrackStep,
                                                   fromVal,
                                                   toVal);
                 }
@@ -339,9 +347,10 @@ void Sequencer::fillRandomMicromove(int16_t fillStep,
     if (!isSelectionCorrect(sel))
         return;
 
-    for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
+        for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
     {
-        for (uint8_t s = sel->firstStep, offset = 0; s <= sel->lastStep; s++, offset++)
+        uint8_t maxTrackStep = (sel->lastStep < getTrackLength(t)) ? sel->lastStep : getTrackLength(t);
+        for (uint8_t s = sel->firstStep, offset = 0; s <= maxTrackStep; s++, offset++)
         {
             strPattern::strTrack::strStep* step = &currentPattern->track[t].step[s];
             if (isStepToFillProp(step, offset, step->micromove >= 0, fillStep, density))
@@ -361,19 +370,20 @@ void Sequencer::fillLinearVolume(int16_t fillStep,
     if (!isSelectionCorrect(sel))
         return;
 
-    for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
+        for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
     {
-        for (uint8_t s = sel->firstStep, offset = 0; s <= sel->lastStep; s++, offset++)
+        uint8_t maxTrackStep = (sel->lastStep < getTrackLength(t)) ? sel->lastStep : getTrackLength(t);
+        for (uint8_t s = sel->firstStep, offset = 0; s <= maxTrackStep; s++, offset++)
         {
             strPattern::strTrack::strStep* step = &currentPattern->track[t].step[s];
             if (isStepToFillProp(step, offset, step->volume != STEP_VELO_DEFAULT, fillStep, density))
             {
                 float tempFloat = fromVal;
-                if (sel->firstStep != sel->lastStep)
+                if (sel->firstStep != maxTrackStep)
                 {
-                    tempFloat = mapClamped<float>((float)(offset + sel->firstStep),
+                    tempFloat = mapClamped<float>(((float)(offset + sel->firstStep)),
                                                   sel->firstStep,
-                                                  sel->lastStep,
+                                                  maxTrackStep,
                                                   fromVal,
                                                   toVal);
                 }
@@ -394,9 +404,10 @@ void Sequencer::fillRandomVolume(int16_t fillStep,
     if (!isSelectionCorrect(sel))
         return;
 
-    for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
+        for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
     {
-        for (uint8_t s = sel->firstStep, offset = 0; s <= sel->lastStep; s++, offset++)
+        uint8_t maxTrackStep = (sel->lastStep < getTrackLength(t)) ? sel->lastStep : getTrackLength(t);
+        for (uint8_t s = sel->firstStep, offset = 0; s <= maxTrackStep; s++, offset++)
         {
             strPattern::strTrack::strStep* step = &currentPattern->track[t].step[s];
             if (isStepToFillProp(step, offset, step->volume != STEP_VELO_DEFAULT, fillStep, density))
@@ -446,9 +457,10 @@ void Sequencer::fillRandomInstruments(int16_t fillStep, int16_t from, int16_t to
         return;
     strPattern::strTrack::strStep* step;
 
-    for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
+        for (uint8_t t = sel->firstTrack; t <= sel->lastTrack; t++)
     {
-        for (uint8_t s = sel->firstStep, offset = 0; s <= sel->lastStep; s++, offset++)
+        uint8_t maxTrackStep = (sel->lastStep < getTrackLength(t)) ? sel->lastStep : getTrackLength(t);
+        for (uint8_t s = sel->firstStep, offset = 0; s <= maxTrackStep; s++, offset++)
         {
             step = &currentPattern->track[t].step[s];
 
